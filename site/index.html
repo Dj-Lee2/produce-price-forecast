@@ -1,0 +1,281 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="description" content="배추·무·양파·깐마늘·건고추 도매시장 경락가 예측">
+<title>농산물 시세 예측</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#1d2433">
+<meta property="og:type" content="website">
+<meta property="og:title" content="농산물 시세 예측">
+<meta property="og:description" content="배추·무·양파·깐마늘·건고추 도매시장 경락가 예측">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#main">본문 바로가기</a>
+<header class="top">
+  <div class="wrap top-inner">
+    <div class="brand"><h1><a href="#today">농산물 시세 예측</a></h1></div>
+    <p id="dataNote" class="data-note"></p>
+  </div>
+</header>
+<nav class="tabs" aria-label="화면">
+  <div class="wrap tabs-inner" role="tablist">
+    <button role="tab" id="tabbtn-today" data-group="today" aria-selected="true" tabindex="0" aria-controls="tab-today">가격 예측</button>
+    <button role="tab" id="tabbtn-eco" data-group="eco" aria-selected="false" tabindex="-1">친환경</button>
+    <button role="tab" id="tabbtn-perf" data-group="perf" aria-selected="false" tabindex="-1">모델 성능</button>
+    <button role="tab" id="tabbtn-explore" data-group="explore" aria-selected="false" tabindex="-1">예측 돌아보기</button>
+    <button role="tab" id="tabbtn-lab" data-group="lab" aria-selected="false" tabindex="-1">모델 실험</button>
+    <button role="tab" id="tabbtn-notes" data-group="notes" aria-selected="false" tabindex="-1">자료·노트</button>
+  </div>
+</nav>
+
+<main id="main" class="wrap" tabindex="-1">
+  <div class="subnav" id="subnav" hidden>
+    <div class="seg" id="subSeg" role="group" aria-label="보기"></div>
+  </div>
+
+  <details class="filters-wrap" id="filtersWrap">
+  <summary><span class="fw-label">조건 바꾸기</span><span class="fw-now" id="condSummary"></span></summary>
+  <section class="filters" aria-label="조건">
+    <div class="field" data-cond="period">
+      <span class="label" id="lb-period">평가 기간</span>
+      <div class="select"><select id="period" aria-labelledby="lb-period"></select></div>
+    </div>
+    <div class="field" data-cond="hgroup">
+      <span class="label" id="lb-h">예측 기간</span>
+      <div class="select"><select id="hgroup" aria-labelledby="lb-h">
+        <option value="short">단기(1~10일)</option>
+        <option value="mid">중기(2·3순 후 열흘 평균)</option>
+        <option value="all">전체 12개</option>
+        <option value="h1">1거래일 뒤</option>
+        <option value="h5">5거래일 뒤</option>
+        <option value="h10">10거래일 뒤</option>
+        <option value="s2">2순 후 열흘 평균</option>
+        <option value="s3">3순 후 열흘 평균</option>
+      </select></div>
+    </div>
+    <div class="field" data-cond="metric">
+      <span class="label" id="lb-m">오차 지표</span>
+      <div class="select"><select id="metric" aria-labelledby="lb-m">
+        <option value="mape">MAPE(평균 절대 백분율 오차)</option>
+        <option value="mdape">MdAPE(절대 백분율 오차 중앙값)</option>
+        <option value="rmspe">RMSPE(평균 제곱근 백분율 오차)</option>
+      </select></div>
+    </div>
+    <div class="field" data-cond="moves">
+      <span class="label" id="lb-mv">평가 대상</span>
+      <div class="select"><select id="moves" aria-labelledby="lb-mv">
+        <option value="all">모든 경우</option>
+        <option value="big">고변동 구간(변동 상위 20%)</option>
+        <option value="calm">저변동 구간(나머지 80%)</option>
+      </select></div>
+    </div>
+    <details class="modelpick" data-cond="models">
+      <summary class="btn gray">비교할 모델 고르기 <span id="modelCount" class="n"></span></summary>
+      <div id="modelChecks" class="checks"></div>
+    </details>
+  </section>
+  </details>
+
+  <div id="loading" class="list-empty" role="status" aria-live="polite">자료를 불러오는 중…</div>
+
+  <section id="tab-today" class="tab" role="tabpanel" aria-label="가격 예측">
+    <div class="today-top">
+      <div class="seg" data-item="tdItem" data-noall="1" role="group" aria-label="품목"></div>
+      <p class="asof" id="tdAsOf"></p>
+    </div>
+    <h2 class="today-title" id="tdTitle"></h2>
+    <p class="hero-sub" id="tdSub"></p>
+    <p class="hero-chain" id="tdChain" hidden></p>
+    <p class="hero-wait" id="tdWait" hidden></p>
+    <div class="today-cards" id="tdCards"></div>
+    <div class="card">
+      <div class="card-head"><h3>가격 추이와 예측</h3></div>
+      <svg id="tdChart" class="today-chart" role="img" aria-label="최근 가격과 앞으로 예측"></svg>
+      <div class="ev-key"><span><span class="swatch" style="background:var(--ink)"></span>지금까지 실제 가격</span><span><span class="swatch" style="background:var(--navy)"></span>예측</span><span><span class="swatch sw-band"></span>80% 예측구간</span><span id="tdPastKey" hidden></span></div>
+      <details class="ev-nums" id="tdNums">
+        <summary>날짜별 예측 숫자</summary>
+        <div class="nums-tools"><a class="btn gray sm" id="tdCsv" href="data/forecast.csv" download="농산물-가격-예측.csv">CSV 내려받기(전체 품목)</a></div>
+        <div class="tablebox"><table id="tdTable" class="grid small"></table></div>
+      </details>
+    </div>
+    <div class="today-grid">
+      <div class="card"><div class="card-head"><h3>모델 정확도</h3></div><p class="card-sub" id="tdTrustSub"></p><div id="tdTrust"></div></div>
+      <div class="card"><div class="card-head"><h3>모델별 예측 비교</h3></div><p class="card-sub" id="tdAgreeSub"></p><div id="tdAgree"></div></div>
+    </div>
+  </section>
+
+  <section id="tab-eco" class="tab" role="tabpanel" aria-label="친환경 농산물" hidden>
+    <div class="today-top">
+      <div class="seg" id="ecoItem" role="group" aria-label="친환경 품목"></div>
+      <div class="seg" id="ecoRank" role="group" aria-label="인증 등급"></div>
+      <p class="asof" id="ecoAsOf"></p>
+    </div>
+    <h2 class="today-title" id="ecoTitle"></h2>
+    <p class="hero-sub" id="ecoSub"></p>
+    <div class="today-cards eco-cards" id="ecoCards"></div>
+    <div class="card">
+      <div class="card-head"><h3>친환경 소매가격 추이와 예측</h3></div>
+      <p class="card-sub" id="ecoChartSub"></p>
+      <svg id="ecoChart" class="today-chart" role="img" aria-label="친환경 소매가격과 일반 도매가격 추이, 앞으로 4주 예측"></svg>
+      <div class="ev-key"><span><span class="swatch" style="background:var(--ink)"></span>친환경 소매가격(주 1회 조사, 왼쪽 눈금)</span><span><span class="swatch" style="background:var(--navy)"></span>예측</span><span><span class="swatch sw-band"></span>80% 예측구간</span><span><span class="swatch" style="background:#7d879a"></span>일반 도매가(원/kg, 오른쪽 눈금)</span></div>
+      <details class="ev-nums">
+        <summary>주별 예측 숫자</summary>
+        <div class="tablebox"><table id="ecoTable" class="grid small"></table></div>
+      </details>
+    </div>
+    <div class="today-grid">
+      <div class="card"><div class="card-head"><h3>모델 정확도</h3></div><p class="card-sub" id="ecoTrustSub"></p><div class="tablebox"><table id="ecoScore" class="grid small"></table></div></div>
+      <div class="card"><div class="card-head"><h3>친환경과 일반 가격</h3></div><p class="card-sub" id="ecoCmpSub"></p><div class="tablebox"><table id="ecoCmp" class="grid small"></table></div></div>
+    </div>
+    <p class="card-sub eco-src">자료: KAMIS 친환경농산물 소매가격(한국농수산식품유통공사, 2020년 4월~, 생협·전문점·백화점·대형마트·SSM·로컬푸드 직매장·온라인 전국 평균), 일반 도매가는 농넷 전국 도매시장 평균 경락가. 친환경 가격은 소매 단위(예: 100g) 가격이라 원/kg인 도매가와 눈금이 다릅니다.</p>
+  </section>
+
+  <section id="tab-board" class="tab" role="tabpanel" aria-label="품목별 순위" hidden>
+    <h2 class="sr-only" id="h-board">품목별 순위</h2>
+    <div class="card">
+      <div class="card-head"><h3>모델 정확도 순위</h3><div class="seg only-narrow" id="bCols" role="group" aria-label="열 보기"><button type="button" data-v="summary" aria-pressed="true">요약</button><button type="button" data-v="items" aria-pressed="false">품목별</button></div></div>
+      <p class="conclusion" id="bConc"></p>
+      <div class="tablebox"><table id="boardTable" class="grid board"></table></div>
+    </div>
+  </section>
+
+  <section id="tab-live" class="tab" role="tabpanel" aria-label="발표 예측 성적표" hidden>
+    <h2 class="sr-only" id="h-live">발표 예측 성적표</h2>
+    <div class="card">
+      <div class="card-head"><h3>매일 발표한 예측의 실제 성적</h3><div class="seg" data-item="lvItem" data-noall="1" role="group" aria-label="품목"></div></div>
+      <p class="conclusion" id="lvConc"></p>
+      <p class="card-sub" id="lvMeta"></p>
+      <div class="tablebox"><table id="lvTable" class="grid"></table></div>
+    </div>
+    <div class="card">
+      <div class="card-head"><h3 id="lvChartTitle">발표한 예측과 실제 가격</h3></div>
+      <p class="card-sub" id="lvChartSub"></p>
+      <svg id="lvChart" class="today-chart" role="img" aria-label="발표한 예측과 실제 가격"></svg>
+      <div class="ev-key"><span><span class="swatch" style="background:var(--ink)"></span>실제 가격</span><span><span class="swatch" style="background:var(--navy)"></span>가장 최근 발표</span><span><span class="swatch sw-past"></span>그 전 발표들</span><span><span class="swatch sw-band"></span>80% 예측구간(최근 발표)</span></div>
+      <details class="ev-nums"><summary>발표별 숫자</summary><div class="tablebox"><table id="lvRows" class="grid small"></table></div></details>
+    </div>
+  </section>
+
+  <section id="tab-cover" class="tab" role="tabpanel" aria-label="예측구간" hidden>
+    <h2 class="sr-only" id="h-cover">예측구간</h2>
+    <div class="card">
+      <div class="card-head"><h3>예측구간 포함률</h3></div>
+      <p class="conclusion" id="cConc"></p>
+      <div class="tablebox"><table id="coverTable" class="grid"></table></div>
+    </div>
+  </section>
+
+  <section id="tab-horizon" class="tab" role="tabpanel" aria-label="기간별 오차" hidden>
+    <h2 class="sr-only" id="h-horizon">기간별 오차</h2>
+    <div class="card">
+      <div class="card-head"><h3>예측 기간별 오차</h3><div class="seg" data-item="hItem" role="group" aria-label="품목"></div></div>
+      <p class="conclusion" id="hConc"></p>
+      <div class="chart-side">
+        <figure class="chart"><svg id="hChart" role="img" aria-label="예측 기간별 MAPE"></svg></figure>
+        <div id="hLegend" class="side-rank"></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="tab-explore" class="tab" role="tabpanel" aria-label="예측 돌아보기" hidden>
+    <h2 class="sr-only" id="h-explore">예측 돌아보기</h2>
+    <div class="card">
+      <div class="card-head"><h3>기준일별 모델 예측</h3><div class="seg" data-item="eItem" data-noall="1" role="group" aria-label="품목"></div></div>
+      <p class="card-sub">지난 날짜를 하나 고르면, 그날까지의 자료만으로 모델들이 낸 예측과 실제로 나온 가격을 겹쳐 봅니다.</p>
+      <div class="row">
+        <div class="grow slider"><span class="label">기준일 <input id="eDateIn" type="date" aria-label="기준일 직접 입력"></span><input id="eSlider" type="range" min="0" max="0" value="0" aria-label="기준일 고르기(좌우로 밀기)"></div>
+        <button id="ePrev" class="btn gray" type="button" aria-label="하루 전">◀</button>
+        <button id="eNext" class="btn gray" type="button" aria-label="하루 뒤">▶</button>
+        <button id="eLatest" class="btn dark" type="button">가장 최근</button>
+        <div class="seg" id="eMode" role="group" aria-label="보기 방식">
+          <button type="button" data-v="focus" aria-pressed="true">하나씩 보기</button>
+          <button type="button" data-v="all" aria-pressed="false">전체 보기</button>
+        </div>
+      </div>
+      <div class="ev-key"><span><span class="swatch" style="background:var(--ink)"></span>실제 가격(점선 = 기준일 뒤)</span><span><span class="swatch sw-band"></span>80% 예측구간</span><span><span class="swatch sw-soon"></span>2순·3순 구간</span></div>
+      <p id="eNote" class="ev-note" hidden></p>
+      <div class="ev-focus">
+        <svg id="eChart" role="img" aria-label="기준일의 예측과 실제"></svg>
+        <div>
+          <div class="ev-tools" id="eTools" hidden>
+            <button type="button" class="btn gray sm" data-pick="all">모두 켜기</button>
+            <button type="button" class="btn gray sm" data-pick="none">모두 끄기</button>
+            <button type="button" class="btn gray sm" data-pick="top3">상위 3개만</button>
+          </div>
+          <ol class="ev-rank" id="eRank"></ol>
+        </div>
+      </div>
+      <p id="eDesc" class="ev-desc"></p>
+      <details class="ev-nums">
+        <summary>날짜별 숫자 보기</summary>
+        <div class="tablebox"><table id="eTable" class="grid small"></table></div>
+      </details>
+    </div>
+  </section>
+
+  <section id="tab-time" class="tab" role="tabpanel" aria-label="시기별 오차" hidden>
+    <h2 class="sr-only" id="h-time">시기별 오차</h2>
+    <div class="card">
+      <div class="card-head"><h3>시기별 오차 추이</h3><div class="seg" data-item="tItem" role="group" aria-label="품목"></div></div>
+      <div class="row">
+        <div class="field"><span class="label" id="lb-tw">묶음</span><div class="select"><select id="tWin" aria-labelledby="lb-tw"><option value="1">월별</option><option value="3" selected>최근 3개월씩 묶어 평균</option><option value="6">최근 6개월씩 묶어 평균</option></select></div></div>
+      </div>
+      <p class="conclusion" id="tConc"></p>
+      <figure class="chart"><svg id="tChart" role="img" aria-label="시기별 MAPE"></svg></figure>
+      <div id="tLegend" class="legend"></div>
+    </div>
+  </section>
+
+  <section id="tab-lab" class="tab" role="tabpanel" aria-label="모델 실험" hidden>
+    <h2 class="sr-only" id="h-lab">모델 실험</h2>
+    <div class="card">
+      <div class="card-head"><h3>파라미터 설정</h3><div class="seg" data-item="lItem" data-noall="1" role="group" aria-label="품목"></div></div>
+      <div class="lab-models" id="labModels" role="group" aria-label="바꿀 모델"></div>
+      <div class="lab-params" id="labParams"></div>
+      <div class="lab-run">
+        <button id="labRun" class="btn dark" type="button">다시 계산</button>
+        <button id="labReset" class="btn gray" type="button">기본값으로</button>
+        <p id="labStatus" class="lab-status" role="status" aria-live="polite"></p>
+      </div>
+    </div>
+    <div class="card" id="labResultCard" hidden>
+      <div class="card-head"><h3 id="labResultTitle">재계산 결과</h3></div>
+      <p class="card-sub" id="labResultSub"></p>
+      <figure class="chart"><svg id="labChart" role="img" aria-label="예측 기간별 결과 비교"></svg></figure>
+      <div id="labLegend" class="legend"></div>
+      <figure class="chart short"><svg id="labMonthly" role="img" aria-label="월별 결과"></svg></figure>
+    </div>
+    <div class="card" id="labHistCard" hidden>
+      <div class="card-head"><h3>실행 기록</h3><button id="labClear" class="btn gray" type="button">지우기</button></div>
+      <div class="tablebox"><table id="labHist" class="grid small"></table></div>
+    </div>
+  </section>
+
+  <section id="tab-phase" class="tab" role="tabpanel" aria-label="작형별 반입" hidden>
+    <h2 class="sr-only" id="h-phase">작형별 반입</h2>
+    <div class="card">
+      <div class="card-head"><h3>작형별 반입 비중</h3><div class="seg" data-item="pItem" data-noall="1" role="group" aria-label="품목"></div></div>
+      <div class="row">
+        <div class="field"><span class="label" id="lb-py">기간</span><div class="select"><select id="pYears" aria-labelledby="lb-py"><option value="2">최근 2년</option><option value="4" selected>최근 4년</option><option value="11">전체</option></select></div></div>
+      </div>
+      <p class="card-sub">위: 작형별 반입 비중 · 아래: 평균 경락가(원/kg)</p>
+      <figure class="chart tall"><svg id="pChart" role="img" aria-label="품종별 반입 비중과 가격"></svg></figure>
+      <div id="pLegend" class="legend"></div>
+    </div>
+  </section>
+
+  <section id="tab-method" class="tab" role="tabpanel" aria-label="공부 노트" hidden>
+    <div class="method-wrap">
+      <nav class="method-toc" id="methodToc" aria-label="공부 노트 목차"></nav>
+      <div class="card prose" id="methodBox"></div>
+    </div>
+  </section>
+</main>
+<script src="app.js"></script>
+</body>
+</html>
